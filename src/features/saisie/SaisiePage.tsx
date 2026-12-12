@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useParametres } from "../../app/ParametresContext";
 import { useRepo } from "../../app/RepoContext";
 import { assurerSaisonCourante } from "../../data/saison";
 import { TYPES_MATCH, type Joueuse } from "../../domain/models";
@@ -16,6 +17,7 @@ export function SaisiePage() {
   const { id } = useParams();
   const edition = id !== undefined;
   const repo = useRepo();
+  const { dureeMatchMin } = useParametres().parametres;
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -67,8 +69,11 @@ export function SaisiePage() {
     return () => clearTimeout(t);
   }, [form, edition, chargement, brouillon, repo]);
 
-  const analyse = useMemo(() => versDomaine(form, { joueuses, saisonId: saisonId || "saison", matchId: id }), [form, joueuses, saisonId, id]);
-  const totaux = useMemo(() => totauxForm(form), [form]);
+  const analyse = useMemo(
+    () => versDomaine(form, { joueuses, saisonId: saisonId || "saison", matchId: id, dureeMatchMin }),
+    [form, joueuses, saisonId, id, dureeMatchMin],
+  );
+  const totaux = useMemo(() => totauxForm(form, dureeMatchMin), [form, dureeMatchMin]);
   const lfObtenus = parseEntier(form.lfObtenus);
   const scoreAdverse = parseEntier(form.scoreAdverse);
   const erreurChamp = (cle: string) => (tente && !analyse.ok ? analyse.champs[cle] : undefined);
@@ -119,7 +124,7 @@ export function SaisiePage() {
     e.preventDefault();
     setTente(true);
     setErreurGenerale(null);
-    const r = versDomaine(form, { joueuses, saisonId, matchId: id });
+    const r = versDomaine(form, { joueuses, saisonId, matchId: id, dureeMatchMin });
     if (!r.ok) return;
     if (r.avertissements.length > 0 && !window.confirm(`Enregistrer malgré ces avertissements ?\n\n- ${r.avertissements.join("\n- ")}`)) return;
     try {

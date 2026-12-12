@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { CLUB } from "../club.config";
+import { useParametres } from "./ParametresContext";
 
 const LIENS = [
   { to: "/saison", libelle: "Saison" },
@@ -16,6 +16,7 @@ const LIENS = [
 export function Entete() {
   const [ouvert, setOuvert] = useState(false);
   const { pathname } = useLocation();
+  const { parametres } = useParametres();
 
   // Le menu se referme après chaque navigation et avec la touche Échap.
   useEffect(() => setOuvert(false), [pathname]);
@@ -28,7 +29,7 @@ export function Entete() {
 
   return (
     <header className="entete">
-      <strong className="marque">🏀 {CLUB.nom} {CLUB.equipe}</strong>
+      <strong className="marque">🏀 {parametres.nom} {parametres.equipe}</strong>
       <button
         type="button"
         className="menu-bouton"

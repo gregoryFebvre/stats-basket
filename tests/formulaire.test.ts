@@ -28,6 +28,10 @@ describe("totauxForm", () => {
   it("calcule points, LF et temps en tolérant les champs vides", () => {
     expect(totauxForm(formValide())).toMatchObject({ nbJoueuses: 2, points: 17 + 2, lfSaisis: 3, tempsSec: 1370 + 787, titulaires: 1 });
   });
+  it("calcule le temps attendu selon la durée de match", () => {
+    expect(totauxForm(formValide()).tempsAttenduSec).toBe(5 * 40 * 60);
+    expect(totauxForm(formValide(), 32).tempsAttenduSec).toBe(5 * 32 * 60);
+  });
 });
 
 describe("versDomaine", () => {

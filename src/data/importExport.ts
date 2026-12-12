@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { JoueuseSchema, MatchSchema, PerformanceSchema, SaisonSchema } from "../domain/models";
+import { JoueuseSchema, MatchSchema, ParametresSchema, PerformanceSchema, SaisonSchema } from "../domain/models";
 import { SCHEMA_VERSION } from "./migrations";
 import { StockageError, type Donnees, type Repository } from "./repository";
 
@@ -7,6 +7,7 @@ const FichierSauvegardeSchema = z.object({
   application: z.literal("stats-basket"),
   schema: z.number().int().min(1),
   exporteLe: z.string(),
+  parametres: ParametresSchema.optional(), // absent des sauvegardes plus anciennes
   saisons: z.array(SaisonSchema),
   joueuses: z.array(JoueuseSchema),
   matchs: z.array(MatchSchema),
@@ -32,13 +33,13 @@ export function lireSauvegarde(texte: string): Donnees {
     if (!matchs.has(p.matchId)) throw new StockageError(`Performance ${p.id} : match introuvable (${p.matchId}).`);
     if (!joueuses.has(p.joueuseId)) throw new StockageError(`Performance ${p.id} : joueuse introuvable (${p.joueuseId}).`);
   }
-  const { saisons, joueuses: j, matchs: m, performances } = r.data;
-  return { saisons, joueuses: j, matchs: m, performances };
+  const { parametres, saisons, joueuses: j, matchs: m, performances } = r.data;
+  return { parametres, saisons, joueuses: j, matchs: m, performances };
 }
 
 export async function importerJson(repo: Repository, texte: string, mode: "remplacer" | "fusionner") {
   const d = lireSauvegarde(texte);
   if (mode === "remplacer") await repo.remplacerTout(d);
   else await repo.fusionner(d);
-  return { saisons: d.saisons.length, joueuses: d.joueuses.length, matchs: d.matchs.length, performances: d.performances.length };
+  return { parametres: d.parametres !== undefined, saisons: d.saisons.length, joueuses: d.joueuses.length, matchs: d.matchs.length, performances: d.performances.length };
 }

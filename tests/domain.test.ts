@@ -132,4 +132,7 @@ describe("validation de saisie", () => {
     const w = validerSaisie(saisie, [{ ...a!, titulaire: false }, ...reste]).avertissements.join();
     expect(w).toContain("4 titulaire");
   });
+  it("attend le temps de jeu correspondant à la durée de match des paramètres", () => {
+    expect(validerSaisie(saisie, perfsM1, new Map(), 32).avertissements.join()).toContain("attendu environ 160 min");
+  });
 });

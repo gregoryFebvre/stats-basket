@@ -1,5 +1,4 @@
-import { CLUB } from "../club.config";
-import { MatchSaisieSchema, type MatchSaisie, type Performance } from "./models";
+import { MatchSaisieSchema, PARAMETRES_DEFAUT, type MatchSaisie, type Performance } from "./models";
 
 export interface ResultatValidation {
   erreurs: string[]; // bloquantes
@@ -11,6 +10,7 @@ export function validerSaisie(
   match: MatchSaisie,
   perfs: Performance[],
   noms: ReadonlyMap<string, string> = new Map(),
+  dureeMatchMin: number = PARAMETRES_DEFAUT.dureeMatchMin,
 ): ResultatValidation {
   const nom = (id: string) => noms.get(id) ?? id;
   const erreurs: string[] = [];
@@ -35,7 +35,7 @@ export function validerSaisie(
   const titulaires = perfs.filter((p) => p.titulaire).length;
   if (perfs.length > 0 && titulaires !== 5) avertissements.push(`${titulaires} titulaire(s) saisie(s) au lieu de 5`);
 
-  const attenduSec = 5 * CLUB.dureeMatchMin * 60;
+  const attenduSec = 5 * dureeMatchMin * 60;
   const totalSec = perfs.reduce((s, p) => s + p.tempsJeuSec, 0);
   if (perfs.length > 0 && Math.abs(totalSec - attenduSec) > 120) {
     avertissements.push(

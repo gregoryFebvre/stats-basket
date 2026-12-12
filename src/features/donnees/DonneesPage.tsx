@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useParametres } from "../../app/ParametresContext";
 import { useRepo } from "../../app/RepoContext";
 import { assurerSaisonCourante } from "../../data/saison";
 import { exporterJson, importerJson } from "../../data/importExport";
 import { importerCsvHistorique, type RapportImport } from "../../data/csvHistorique";
 import { telecharger } from "../../ui/telecharger";
+import { ParametresClub } from "./ParametresClub";
 
 export function DonneesPage() {
   const repo = useRepo();
+  const { recharger: rechargerParametres } = useParametres();
   const [message, setMessage] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rapport, setRapport] = useState<RapportImport | null>(null);
@@ -19,13 +22,14 @@ export function DonneesPage() {
 
   const exporter = () => executer(async () => {
     telecharger(`sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, await exporterJson(repo));
-    return "Sauvegarde téléchargée. Conserve ce fichier : il contient tout l'historique.";
+    return "Sauvegarde téléchargée. Conserve ce fichier : il contient tout l'historique et les paramètres du club.";
   });
 
   const importJson = (fichier: File | undefined) => fichier && executer(async () => {
     if (mode === "remplacer" && !window.confirm("Remplacer toutes les données actuelles par ce fichier ?")) return "Import annulé.";
     const n = await importerJson(repo, await fichier.text(), mode);
-    return `Import terminé : ${n.matchs} match(s), ${n.joueuses} joueuse(s), ${n.performances} ligne(s) de stats.`;
+    rechargerParametres();
+    return `Import terminé : ${n.matchs} match(s), ${n.joueuses} joueuse(s), ${n.performances} ligne(s) de stats${n.parametres ? ", paramètres du club" : ""}.`;
   });
 
   const importCsv = (fichier: File | undefined) => fichier && executer(async () => {
@@ -36,8 +40,9 @@ export function DonneesPage() {
   });
 
   const reinitialiser = () => executer(async () => {
-    if (!window.confirm("Effacer TOUTES les données de ce navigateur ? Pense à exporter une sauvegarde avant.")) return "Réinitialisation annulée.";
+    if (!window.confirm("Effacer TOUTES les données de ce navigateur (paramètres du club compris) ? Pense à exporter une sauvegarde avant.")) return "Réinitialisation annulée.";
     await repo.reinitialiser();
+    rechargerParametres();
     return "Données effacées.";
   });
 
@@ -62,6 +67,8 @@ export function DonneesPage() {
         <h2>Importer l'historique (CSV des anciennes feuilles)</h2>
         <input type="file" accept=".csv,text/csv" aria-label="Fichier CSV" onChange={(e) => { void importCsv(e.target.files?.[0]); e.target.value = ""; }} />
       </section>
+
+      <ParametresClub />
 
       <section className="carte">
         <h2>Réinitialiser</h2>

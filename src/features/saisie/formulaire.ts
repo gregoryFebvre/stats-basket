@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { CLUB } from "../../club.config";
-import { TYPES_MATCH, type Joueuse, type Match, type MatchSaisie, type Performance } from "../../domain/models";
+import { PARAMETRES_DEFAUT, TYPES_MATCH, type Joueuse, type Match, type MatchSaisie, type Performance } from "../../domain/models";
 import { cleJoueuse, pointsJoueuse } from "../../domain/points";
 import { formatTemps, parseTemps } from "../../domain/temps";
 import { validerSaisie } from "../../domain/validation";
@@ -41,7 +40,7 @@ export function normaliserTemps(s: string): string {
 }
 
 /** Totaux affichés en direct sous le tableau (tolérants aux saisies incomplètes). */
-export function totauxForm(f: FormulaireMatch) {
+export function totauxForm(f: FormulaireMatch, dureeMatchMin: number = PARAMETRES_DEFAUT.dureeMatchMin) {
   const lignes = f.lignes.filter((l) => !ligneEstVide(l));
   return {
     nbJoueuses: lignes.length,
@@ -49,7 +48,7 @@ export function totauxForm(f: FormulaireMatch) {
     lfSaisis: lignes.reduce((s, l) => s + (parseEntier(l.lf) ?? 0), 0),
     tempsSec: lignes.reduce((s, l) => s + (parseTemps(l.temps) ?? 0), 0),
     titulaires: lignes.filter((l) => l.titulaire).length,
-    tempsAttenduSec: 5 * CLUB.dureeMatchMin * 60,
+    tempsAttenduSec: 5 * dureeMatchMin * 60,
   };
 }
 
@@ -58,6 +57,7 @@ export interface ContexteConversion {
   saisonId: string;
   matchId?: string; // en mode édition
   genererId?: () => string;
+  dureeMatchMin?: number; // paramètres du club
 }
 
 export type ResultatConversion =
@@ -117,7 +117,7 @@ export function versDomaine(f: FormulaireMatch, ctx: ContexteConversion): Result
   const match: MatchSaisie = {
     id: matchId, saisonId: ctx.saisonId, date: f.date, type: f.type, adversaire: f.adversaire.trim(), lieu: f.lieu.trim(), lfObtenus, scoreAdverse,
   };
-  const v = validerSaisie(match, performances, noms);
+  const v = validerSaisie(match, performances, noms, ctx.dureeMatchMin);
   if (v.erreurs.length > 0) return { ok: false, champs: {}, globales: v.erreurs, avertissements: v.avertissements };
   return { ok: true, match, performances, nouvellesJoueuses: [...creees.values()], avertissements: v.avertissements };
 }

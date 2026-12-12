@@ -1,4 +1,4 @@
-# Stats basket — PBC U18F
+# Stats basket — Récap de matchs
 
 Application 100 % navigateur (React + Vite + TypeScript), données dans le localStorage.
 
@@ -7,7 +7,9 @@ Application 100 % navigateur (React + Vite + TypeScript), données dans le local
     npm test            # tests (domaine, stockage, formulaire, écran de saisie)
     npm run build       # génère dist/ (hébergement statique, chemins relatifs)
 
-Paramètres du club : `src/club.config.ts`.
+Paramètres du club (nom, équipe, saison courante, couleur, durée d'un match) : modifiables dans l'onglet
+Données et inclus dans la sauvegarde JSON. `src/club.config.ts` ne contient plus que les valeurs par défaut,
+le préfixe de stockage et ce qui sert au build (manifeste PWA : nom de l'application et couleur du thème).
 
 Écrans : Saison (tableau de bord), Matchs + fiche match, Joueuses + fiche, Lancers francs, Comparer, Saisie, Données.
 Impression : bouton « Imprimer / PDF » (feuille `@media print` dans `src/styles.css`).

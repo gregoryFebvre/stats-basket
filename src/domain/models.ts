@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CLUB } from "../club.config";
 
 export const TYPES_MATCH = ["amical", "brassage", "championnat", "coupe"] as const;
 export type TypeMatch = (typeof TYPES_MATCH)[number];
@@ -50,8 +51,29 @@ export const PerformanceSchema = z.object({
   fautes: entierPositif,
 });
 
+/** Paramètres du club modifiables dans l'application (valeurs par défaut : club.config.ts). */
+export const ParametresSchema = z.object({
+  nom: z.string().trim().min(1, "Nom du club obligatoire"),
+  equipe: z.string().trim().min(1, "Équipe obligatoire"),
+  saisonCourante: z.string().trim().min(1, "Saison courante obligatoire"), // ex. "2026-2027"
+  couleurPrincipale: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur attendue au format #RRGGBB"),
+  dureeMatchMin: z.number({ invalid_type_error: "Durée de match attendue en minutes" })
+    .int("Durée de match : nombre entier de minutes")
+    .min(1, "Durée de match : au moins 1 minute")
+    .max(60, "Durée de match : 60 minutes maximum"),
+});
+
 export type Saison = z.infer<typeof SaisonSchema>;
 export type Joueuse = z.infer<typeof JoueuseSchema>;
 export type Match = z.infer<typeof MatchSchema>;
 export type MatchSaisie = z.infer<typeof MatchSaisieSchema>;
 export type Performance = z.infer<typeof PerformanceSchema>;
+export type Parametres = z.infer<typeof ParametresSchema>;
+
+export const PARAMETRES_DEFAUT: Parametres = {
+  nom: CLUB.nom,
+  equipe: CLUB.equipe,
+  saisonCourante: CLUB.saisonCourante,
+  couleurPrincipale: CLUB.couleurPrincipale,
+  dureeMatchMin: CLUB.dureeMatchMin,
+};

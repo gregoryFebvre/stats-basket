@@ -1,4 +1,6 @@
-// Tout ce qui est propre au club tient ici : pour un autre club, copier le projet et modifier ce fichier.
+// Valeurs par défaut du club. Nom, équipe, saison, couleur et durée de match se modifient ensuite
+// dans l'application (Données > Paramètres du club) et sont inclus dans la sauvegarde JSON.
+// prefixeStockage n'est pas modifiable en ligne : le changer rendrait les données existantes invisibles.
 export const CLUB = {
   nom: "PBC",
   equipe: "U18F",

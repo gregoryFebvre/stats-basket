@@ -1,5 +1,5 @@
 import { FiltreTypes, useFiltreTypes } from "../../app/filtre";
-import { CLUB } from "../../club.config";
+import { useParametres } from "../../app/ParametresContext";
 import { bilanJoueuses, bilanSaison, filtrerParType, formatTemps, repartitionParMatch, titulairesVsBanc } from "../../domain";
 import { BarreH, BarreHDouble, BarresEmpilees, COULEURS, Donut } from "../../ui/charts";
 import { ImprimerBouton } from "../../ui/ImprimerBouton";
@@ -8,10 +8,11 @@ import { etiquettesJoueuses, fmtDate, fmtNombre, fmtPct } from "./libelles";
 
 export function SaisonPage() {
   const { actifs } = useFiltreTypes();
+  const { parametres } = useParametres();
   return (
     <>
       <div className="entete-page">
-        <h1>{CLUB.nom} {CLUB.equipe} — saison {CLUB.saisonCourante}</h1>
+        <h1>{parametres.nom} {parametres.equipe} — saison {parametres.saisonCourante}</h1>
         <ImprimerBouton />
       </div>
       <FiltreTypes />

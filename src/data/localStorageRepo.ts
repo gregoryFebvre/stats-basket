@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CLUB } from "../club.config";
-import { JoueuseSchema, MatchSchema, PerformanceSchema, SaisonSchema } from "../domain/models";
-import type { Joueuse, Match, Performance, Saison } from "../domain/models";
+import { JoueuseSchema, MatchSchema, PARAMETRES_DEFAUT, ParametresSchema, PerformanceSchema, SaisonSchema } from "../domain/models";
+import type { Joueuse, Match, Parametres, Performance, Saison } from "../domain/models";
 import { cleJoueuse } from "../domain/points";
 import type { KeyValueStore } from "./kvStore";
 import { migrer } from "./migrations";
@@ -42,6 +42,10 @@ export class LocalStorageRepository implements Repository {
   }
 
   private cleP = (matchId: string) => `perfs:${matchId}`;
+
+  // --- paramètres du club ------------------------------------------------
+  async getParametres() { return this.lire("parametres", ParametresSchema, PARAMETRES_DEFAUT); }
+  async saveParametres(p: Parametres) { this.ecrire("parametres", ParametresSchema.parse(p)); }
 
   // --- saisons -----------------------------------------------------------
   async getSaisons() { return this.lire("saisons", z.array(SaisonSchema), [] as Saison[]); }
@@ -97,6 +101,7 @@ export class LocalStorageRepository implements Repository {
   // --- sauvegarde / restauration ----------------------------------------
   async exporter(): Promise<Donnees> {
     return {
+      parametres: await this.getParametres(),
       saisons: await this.getSaisons(),
       joueuses: await this.getJoueuses(),
       matchs: await this.getMatchs(),
@@ -108,6 +113,7 @@ export class LocalStorageRepository implements Repository {
     await this.fusionner(d);
   }
   async fusionner(d: Donnees) {
+    if (d.parametres) await this.saveParametres(d.parametres);
     for (const s of d.saisons) await this.saveSaison(s);
     for (const j of d.joueuses) await this.saveJoueuse(j);
     const parMatch = new Map<string, Performance[]>();

@@ -1,10 +1,12 @@
-import type { Joueuse, Match, Performance, Saison } from "../domain/models";
+import type { Joueuse, Match, Parametres, Performance, Saison } from "../domain/models";
 
 export interface Donnees {
   saisons: Saison[];
   joueuses: Joueuse[];
   matchs: Match[];
   performances: Performance[];
+  /** Absent des sauvegardes créées avant le paramétrage du club. */
+  parametres?: Parametres;
 }
 
 export class StockageError extends Error {
@@ -25,6 +27,10 @@ export class DonneesCorrompuesError extends StockageError {
  * passer à IndexedDB plus tard ne demandera aucun changement côté interface.
  */
 export interface Repository {
+  /** Paramètres du club enregistrés, ou ceux de club.config.ts s'ils n'ont jamais été modifiés. */
+  getParametres(): Promise<Parametres>;
+  saveParametres(parametres: Parametres): Promise<void>;
+
   getSaisons(): Promise<Saison[]>;
   saveSaison(saison: Saison): Promise<void>;
 

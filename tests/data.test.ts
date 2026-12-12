@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   DonneesCorrompuesError, LocalStorageRepository, MemoryStore, StockageError, SCHEMA_VERSION,
-  analyserCsvHistorique, exporterJson, importerCsvHistorique, importerJson, migrer, parseCsv, lireSauvegarde,
+  analyserCsvHistorique, assurerSaisonCourante, exporterJson, importerCsvHistorique, importerJson, migrer, parseCsv, lireSauvegarde,
 } from "../src/data";
-import { bilanMatch } from "../src/domain";
+import { PARAMETRES_DEFAUT, bilanMatch } from "../src/domain";
 import { CSV_EXTRAIT } from "./csvFixture";
 import { matchs as matchsFx, performances as perfsFx, joueuses as joueusesFx } from "./fixtures";
 
@@ -82,6 +82,23 @@ describe("repository localStorage", () => {
     expect(await r.getMatchs()).toEqual([]);
   });
 
+  it("retourne les paramètres par défaut tant qu'aucun n'est enregistré", async () => {
+    expect(await repo.getParametres()).toEqual(PARAMETRES_DEFAUT);
+    const p = { ...PARAMETRES_DEFAUT, nom: "ASB", equipe: "U15M", dureeMatchMin: 32 };
+    await repo.saveParametres({ ...p, nom: " ASB " });
+    expect(await repo.getParametres()).toEqual(p);
+    await expect(repo.saveParametres({ ...p, couleurPrincipale: "rouge" })).rejects.toThrow(/#RRGGBB/);
+    await repo.reinitialiser();
+    expect(await repo.getParametres()).toEqual(PARAMETRES_DEFAUT);
+  });
+
+  it("crée la saison courante définie dans les paramètres", async () => {
+    await repo.saveParametres({ ...PARAMETRES_DEFAUT, saisonCourante: "2027-2028" });
+    expect(await assurerSaisonCourante(repo, () => "s27")).toEqual({ id: "s27", libelle: "2027-2028" });
+    expect((await assurerSaisonCourante(repo)).id).toBe("s27");
+    expect(await repo.getSaisons()).toHaveLength(1);
+  });
+
   it("réinitialise sans perdre la version du schéma", async () => {
     await repo.saveMatch(matchsFx[0]!, []);
     await repo.reinitialiser();
@@ -117,7 +134,7 @@ describe("export / import JSON", () => {
     const json = await exporterJson(source, new Date("2026-10-01T00:00:00Z"));
     const cible = nouveauRepo();
     const n = await importerJson(cible, json, "remplacer");
-    expect(n).toEqual({ saisons: 1, joueuses: 10, matchs: 2, performances: 10 });
+    expect(n).toEqual({ parametres: true, saisons: 1, joueuses: 10, matchs: 2, performances: 10 });
     expect(await cible.exporter()).toEqual(await source.exporter());
   });
 
@@ -129,6 +146,32 @@ describe("export / import JSON", () => {
     expect(await autre.getMatchs()).toHaveLength(3);
     await importerJson(autre, json, "remplacer");
     expect(await autre.getMatchs()).toHaveLength(2);
+  });
+
+  it("sauvegarde et restaure les paramètres du club", async () => {
+    const source = await repoRempli();
+    const p = { ...PARAMETRES_DEFAUT, nom: "ASB", equipe: "U15M", couleurPrincipale: "#aa0000", dureeMatchMin: 32 };
+    await source.saveParametres(p);
+    const json = await exporterJson(source);
+    expect(JSON.parse(json).parametres).toEqual(p);
+    const cible = nouveauRepo();
+    await importerJson(cible, json, "fusionner");
+    expect(await cible.getParametres()).toEqual(p);
+
+    const invalide = { ...JSON.parse(json), parametres: { ...p, dureeMatchMin: 0 } };
+    expect(() => lireSauvegarde(JSON.stringify(invalide))).toThrow(/parametres\.dureeMatchMin/);
+  });
+
+  it("accepte une sauvegarde sans paramètres (antérieure à leur ajout)", async () => {
+    const ancienne = JSON.parse(await exporterJson(await repoRempli()));
+    delete ancienne.parametres;
+    const cible = nouveauRepo();
+    const p = { ...PARAMETRES_DEFAUT, nom: "ASB" };
+    await cible.saveParametres(p);
+    expect((await importerJson(cible, JSON.stringify(ancienne), "fusionner")).parametres).toBe(false);
+    expect(await cible.getParametres()).toEqual(p); // fusionner conserve les paramètres en place
+    await importerJson(cible, JSON.stringify(ancienne), "remplacer");
+    expect(await cible.getParametres()).toEqual(PARAMETRES_DEFAUT);
   });
 
   it("n'écrit rien si le fichier est invalide", async () => {

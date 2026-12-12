@@ -13,8 +13,13 @@ export function ParametresClub() {
   const [message, setMessage] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  // Resynchronise le formulaire après un import de sauvegarde ou une réinitialisation.
-  useEffect(() => setForm(versFormulaire(parametres)), [parametres]);
+  // Resynchronise le formulaire quand les paramètres changent réellement (import de sauvegarde, réinitialisation),
+  // et non à chaque relecture identique, pour ne pas effacer une saisie en cours.
+  const { nom, equipe, saisonCourante, couleurPrincipale, dureeMatchMin } = parametres;
+  useEffect(
+    () => setForm(versFormulaire({ nom, equipe, saisonCourante, couleurPrincipale, dureeMatchMin })),
+    [nom, equipe, saisonCourante, couleurPrincipale, dureeMatchMin],
+  );
 
   const champ = (cle: keyof FormulaireParametres) => ({
     value: form[cle],

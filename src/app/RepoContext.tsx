@@ -1,12 +1,13 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { Repository } from "../data/repository";
+import type { Parametres } from "../domain/models";
 import { ParametresProvider } from "./ParametresContext";
 
 const Ctx = createContext<Repository | null>(null);
 
-/** Fournit le stockage et les paramètres du club qui y sont enregistrés. */
-export function RepoProvider({ repo, children }: { repo: Repository; children: ReactNode }) {
-  return <Ctx.Provider value={repo}><ParametresProvider repo={repo}>{children}</ParametresProvider></Ctx.Provider>;
+/** Fournit le stockage et les paramètres du club qui y sont enregistrés (`parametres` : déjà lus au démarrage). */
+export function RepoProvider({ repo, parametres, children }: { repo: Repository; parametres?: Parametres; children: ReactNode }) {
+  return <Ctx.Provider value={repo}><ParametresProvider repo={repo} initiaux={parametres}>{children}</ParametresProvider></Ctx.Provider>;
 }
 
 export function useRepo(): Repository {
